@@ -1,0 +1,295 @@
+================================================================================
+        SYSTEM REQUIREMENTS SPECIFICATION (SRS)
+        Multi-Camera Face Recognition & Area Authorization System
+        Version: 1.0
+        Date: February 11, 2026
+================================================================================
+
+
+1. PROJECT OVERVIEW
+================================================================================
+A real-time multi-camera face recognition system with camera-level and
+area-level authorization management. The system detects, recognizes, and
+tracks authorized/unauthorized persons across multiple camera feeds
+simultaneously, with support for restricted area monitoring and violation
+alerts.
+
+
+2. FUNCTIONAL REQUIREMENTS
+================================================================================
+
+2.1 Person Management
+    - Register persons with name, employee ID, and face images
+    - Upload multiple face images per person (different angles recommended)
+    - Store face embeddings (512-dimensional vectors) in database
+    - Update and delete person records
+    - View list of all registered persons
+
+2.2 Camera Management
+    - Add/remove cameras (USB webcam, IP camera, RTSP stream)
+    - Connect/disconnect cameras in real-time
+    - Support multiple simultaneous camera feeds
+    - Auto-reconnect on camera disconnection
+    - Camera URL formats supported:
+        * Local webcam: 0, 1, 2 (device index)
+        * RTSP stream: rtsp://username:password@ip:port/stream
+        * HTTP stream: http://ip:port/video
+
+2.3 Face Detection & Recognition
+    - Real-time face detection using InsightFace (buffalo_l model)
+    - Face recognition via hybrid matching approach:
+        * 45% per-person average embedding (stability)
+        * 35% best individual embedding match (precision)
+        * 20% top-3 average (consistency)
+    - Recognition threshold: 0.50 (balanced for accuracy)
+    - Detection threshold: 0.40
+    - Low-light enhancement (CLAHE) for dim conditions
+    - Motion blur handling
+    - Overlapping detection filtering (NMS)
+
+2.4 Camera-Level Authorization
+    - Assign persons as authorized/unauthorized per camera
+    - Real-time authorization status display:
+        * Green box: Authorized person
+        * Red box: Unauthorized person
+        * Orange box: Unknown person (not in database)
+
+2.5 Area-Level Authorization (Restricted Areas)
+    - Draw polygon-based restricted areas on camera feed
+    - Assign persons as authorized/unauthorized per area
+    - Detect area violations when unauthorized persons enter restricted zones
+    - Support multiple restricted areas per camera
+
+2.6 Live Monitoring
+    - Real-time video feed with face detection overlays
+    - WebSocket-based video streaming
+    - Fullscreen camera preview
+    - Background detection continues when user navigates away
+    - Detection results cached and reused for smooth video
+
+2.7 Detection Logging
+    - Log all face detection events with timestamps
+    - Rate-limited logging (5-second cooldown per person per camera)
+    - Filter logs by date, camera, person
+    - Export logs to CSV/TXT
+
+2.8 Reports
+    - Generate PDF attendance/presence reports
+    - Report fields: Date, First Seen, Last Seen, Duration, Detections,
+      Detection Times
+    - Filter by authorized persons only
+    - Date range selection
+
+2.9 Dashboard
+    - Overview of system status
+    - Camera connection status
+    - Detection statistics
+
+
+3. NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+
+3.1 Performance
+    - Video streaming at 15 FPS target
+    - Face detection at ~6 FPS (background thread)
+    - Detection latency: <200ms per frame (GPU), <1s (CPU)
+    - Support for at least 4 simultaneous camera feeds
+    - Authorization cache refresh: every 10 seconds
+    - Detection result cache TTL: 1 second
+
+3.2 Accuracy
+    - Face recognition accuracy: >95% for frontal faces
+    - False positive rate: <2% with hybrid matching
+    - Detection range: 0.5m to 10m from camera
+    - Minimum face size: 0.2% of image area
+
+3.3 Reliability
+    - Auto-reconnect for disconnected cameras
+    - Background detection persists across page navigation
+    - Graceful error handling for camera failures
+    - Database auto-initialization on first run
+
+3.4 Security
+    - Password hashing (bcrypt/passlib)
+    - JWT token authentication (python-jose)
+    - CORS configuration for frontend origin
+
+3.5 Scalability
+    - Modular architecture (API, Services, Models layers)
+    - Thread pool for async processing
+    - In-memory caching to reduce DB load
+
+
+4. HARDWARE REQUIREMENTS
+================================================================================
+
+4.1 Minimum Requirements
+    - CPU: Intel Core i5 / AMD Ryzen 5 (4 cores)
+    - RAM: 8 GB
+    - GPU: NVIDIA GTX 1060 (6GB VRAM) with CUDA support
+    - Storage: 10 GB free space
+    - Camera: Any USB webcam or IP camera
+    - Network: 100 Mbps LAN (for IP cameras)
+
+4.2 Recommended Requirements
+    - CPU: Intel Core i7 / AMD Ryzen 7 (8 cores)
+    - RAM: 16 GB
+    - GPU: NVIDIA RTX 2060 or better (8GB VRAM)
+    - Storage: 50 GB SSD
+    - Camera: 1080p resolution cameras
+    - Network: 1 Gbps LAN
+
+
+5. SOFTWARE REQUIREMENTS
+================================================================================
+
+5.1 Operating System
+    - Windows 10/11 (64-bit)
+    - Ubuntu 20.04+ (64-bit)
+
+5.2 Backend Stack
+    - Python: 3.9 - 3.11
+    - FastAPI: 0.104.1 (Web framework)
+    - Uvicorn: 0.24.0 (ASGI server)
+    - SQLAlchemy: 2.0.23 (ORM)
+    - Alembic: 1.13.1 (Database migrations)
+    - SQLite (Database)
+
+5.3 AI/ML Stack
+    - PyTorch: 2.2.0+cu118
+    - InsightFace: 0.7.3 (Face detection & recognition)
+    - FaceNet-PyTorch: 2.5.3
+    - ONNX Runtime GPU: 1.16.3
+    - OpenCV: 4.9.0
+    - scikit-learn: 1.3.0
+    - NumPy: 1.24.4
+    - SciPy: 1.11.0
+
+5.4 GPU/CUDA Stack
+    - CUDA Toolkit: 11.8
+    - cuDNN: 8.x (compatible with CUDA 11.8)
+    - NVIDIA Driver: 525.x or newer
+
+5.5 Frontend Stack
+    - Node.js: 18.x or higher
+    - Next.js: 16.x (React framework)
+    - React: 18.2.0
+    - TypeScript: 5.3.x
+    - Tailwind CSS: 3.3.x
+    - Axios: 1.6.x (HTTP client)
+
+5.6 Other Dependencies
+    - ReportLab: 4.2.0 (PDF generation)
+    - Pillow: 10.2.0 (Image processing)
+    - Shapely: 2.1.2 (Polygon geometry for areas)
+    - WebSockets: 15.0.1 (Real-time streaming)
+    - python-multipart: 0.0.6 (File uploads)
+    - Pydantic: 2.5.0 (Data validation)
+
+
+6. DATABASE SCHEMA
+================================================================================
+
+6.1 Tables
+    - Person: id, name, employee_id, created_at
+    - Camera: id, name, url, camera_id, is_active, created_at
+    - CameraAuthorization: id, person_id, camera_id, authorized, created_at
+    - RestrictedArea: id, name, camera_id, coordinates, created_at
+    - AreaAuthorization: id, area_id, person_id, authorized, created_at
+    - DetectionLog: id, person_id, camera_id, confidence, timestamp,
+                    authorization_status, is_unknown
+
+6.2 Storage
+    - Face embeddings: Pickle files (data/database/face_encodings/)
+    - Uploaded images: data/uploads/
+    - Detection logs: data/logs/
+    - ML model weights: data/models/
+
+
+7. API ENDPOINTS
+================================================================================
+
+7.1 Camera APIs
+    - GET    /api/v1/multi-camera/cameras
+    - POST   /api/v1/multi-camera/add
+    - DELETE  /api/v1/multi-camera/remove/{camera_id}
+    - POST   /api/v1/multi-camera/connect/{camera_id}
+    - POST   /api/v1/multi-camera/disconnect/{camera_id}
+
+7.2 Person APIs
+    - GET    /api/v1/persons/
+    - POST   /api/v1/persons/
+    - PUT    /api/v1/persons/{id}
+    - DELETE  /api/v1/persons/{id}
+
+7.3 Authorization APIs
+    - GET    /api/v1/multi-camera/authorization/list
+    - POST   /api/v1/multi-camera/authorization/add
+    - PUT    /api/v1/multi-camera/authorization/{auth_id}
+    - DELETE  /api/v1/multi-camera/authorization/{auth_id}
+
+7.4 Area APIs
+    - GET    /api/v1/areas/
+    - POST   /api/v1/areas/
+    - DELETE  /api/v1/areas/{id}
+    - GET    /api/v1/areas/authorizations/
+    - POST   /api/v1/areas/authorizations/
+
+7.5 Log & Report APIs
+    - GET    /api/v1/logs/detection-logs
+    - GET    /api/v1/logs/stats
+    - DELETE  /api/v1/logs/detection-logs
+    - GET    /api/v1/reports/export/pdf
+
+7.6 WebSocket Endpoints
+    - ws://localhost:8005/ws/camera/{camera_id}  (Video stream)
+    - ws://localhost:8005/ws/multi-camera         (Camera status)
+
+
+8. FACE RECOGNITION ALGORITHM
+================================================================================
+
+8.1 Detection Pipeline
+    Frame -> Low-Light Check (64x64 sample) -> CLAHE Enhancement (if dim)
+    -> InsightFace Detection (640x640) -> Size/Aspect Filtering
+    -> NMS Overlap Removal -> Face Embeddings (512-dim)
+
+8.2 Recognition Pipeline (Hybrid Matching)
+    Embedding -> Per-Person Average Match (45% weight)
+             -> Best Individual Match (35% weight)
+             -> Top-3 Average Match (20% weight)
+    -> Combined Score >= 0.50 -> Recognized
+    -> Combined Score < 0.50  -> Unknown
+
+8.3 Model
+    - InsightFace buffalo_l (large model)
+    - 512-dimensional face embeddings
+    - Cosine similarity for matching
+    - Normalized embeddings for fast dot-product comparison
+
+
+9. DEPLOYMENT
+================================================================================
+
+9.1 Backend Server
+    - Command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8005
+    - URL: http://localhost:8005
+    - API Docs: http://localhost:8005/docs
+
+9.2 Frontend Server
+    - Command: npm run dev (development) / npm start (production)
+    - URL: http://localhost:3015
+    - Environment: NEXT_PUBLIC_API_URL=http://localhost:8005
+
+9.3 Environment Variables
+    - HOST=0.0.0.0
+    - PORT=8005
+    - DEVICE=cuda (or cpu)
+    - DATABASE_URL=sqlite:///./face_recognition.db
+    - FACE_CONFIDENCE_THRESHOLD=0.4
+    - ALLOWED_ORIGINS=["http://localhost:3015"]
+
+
+================================================================================
+                            END OF DOCUMENT
+================================================================================
